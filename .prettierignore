@@ -1,0 +1,23 @@
+.next
+.next-e2e
+node_modules
+package-lock.json
+playwright-report
+test-results
+.claude/settings.local.json
+
+# 무손실 이관 기록 (문서 원문 보존)
+docs/harness/LEGACY-*
+docs/harness/GUIDE-HYGIENE.md
+docs/STACK.md
+docs/ANTI-PATTERNS.md
+docs/SENSOR-GAPS.md
+# 키트 관리 원본 (업데이트 시 같은 파일 유지)
+.claude/skills/adversarial-review/SKILL.md
+.claude/skills/drift-scan/SKILL.md
+.claude/skills/harness-steer/SKILL.md
+.claude/skills/harness-upstream/SKILL.md
+.claude/skills/implementability-review/SKILL.md
+.claude/skills/spec-lint/SKILL.md
+# prose 센서가 직렬화하는 기준선
+tool/prose-baseline.json
