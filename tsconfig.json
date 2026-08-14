@@ -1,0 +1,47 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  // `.next-e2e/types/**`는 `.next/types`와 같은 라우트를 중복 생성하는데,
+  // 갱신은 `test:e2e`가 돌 때만 된다 — 라우트를 추가·삭제한 직후
+  // `typecheck`가 **변경과 무관한 이유로** 깨진다(관리자 리포
+  // `double-n-admin`에서 실제로 겪고 고친 패턴을 그대로 옮긴다).
+  //
+  // **`include`에서 빼는 것만으로는 해결되지 않는다.** `next build`/
+  // `next start`가 커스텀 `distDir`(`NEXT_DIST_DIR=.next-e2e`)을 감지하면
+  // 이 파일의 `include`에 `.next-e2e/types/**`를 **자동으로 다시 추가한다**
+  // (관리자 리포에서 `include`를 지웠는데 바로 다음 `npm run test:e2e` 한
+  // 번에 되살아나는 것을 실측했다). `exclude`가 `include`보다 우선하므로
+  // 여기서 막는다 — Next가 `include`를 다시 써도 무효화된다.
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next-e2e"]
+}
