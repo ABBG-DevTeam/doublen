@@ -1,0 +1,715 @@
+@import "tailwindcss";
+
+/* Floating chat leaves the rest of the page interactive. */
+.chat-dialog {
+  position: fixed;
+  inset: auto max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  padding: 0;
+  width: min(420px, calc(100vw - 24px));
+  height: min(660px, calc(100dvh - 24px));
+  max-height: calc(100dvh - 24px);
+  max-width: calc(100vw - 24px);
+}
+
+/*
+ * DESIGN.md 토큰 매핑 — 이 파일은 DESIGN.md의 프론트매터를 Tailwind v4에
+ * 연결하는 유일한 지점이다. 값을 바꾸려면 DESIGN.md를 먼저 고친다.
+ *
+ * 베이스: Uber (흑백 듀엣 + 단일 pill 시그니처 + 4:3 이미지 체계)
+ * 벗어난 지점: ember 액센트 1개 추가 (CTA에는 쓰지 않는다)
+ */
+
+:root {
+  /* DESIGN.md colors.* — shadcn 표준 슬롯이 있는 개념은 슬롯 값 자체를 교체 */
+  --background: #ffffff; /* canvas */
+  --foreground: #000000; /* ink */
+  --body: #5e5e5e; /* body — 본문 회색 */
+  --muted: #efefef; /* canvas-soft */
+  --muted-softer: #f3f3f3; /* canvas-softer */
+  /* mute — 가장 밝은 텍스트 역할(eyebrow·플레이스홀더·잔글씨).
+     #afafaf였을 때 흰 배경에서 2.19:1로 WCAG AA(4.5:1)에 한참 못 미쳤다.
+     12px 대문자 조판이라 대형 텍스트 예외도 못 받는다. 이 사이트가 쓰는
+     밝은 배경 셋(canvas #fff / canvas-soft #efefef / canvas-softer #f3f3f3)
+     전부에서 4.5:1을 넘기는 **가장 밝은 회색**으로 내렸다 — 최저 4.63:1.
+     더 밝히면 AA가 깨지고, 더 어둡히면 body(#5e5e5e)와 구분이 사라진다. */
+  --muted-foreground: #6b6b6b; /* mute */
+  --border: #e2e2e2; /* surface-pressed — 얇은 경계 */
+  --border-strong: #4b4b4b; /* hairline-mid */
+  --primary: #000000; /* 전환 앵커. 모든 1차 CTA */
+  --primary-foreground: #ffffff; /* on-primary */
+  --black-elevated: #282828; /* 검정 밴드 위 카드 */
+  --link: #0000ee;
+
+  /* 원본(Uber)에 없는 double-n 추가 — 숯불 잉걸불.
+     강조 수치·배지·활성 상태 전용. CTA에 쓰면 흑백 CTA 위계가 깨진다. */
+  --ember: #d6431b;
+  /* ember를 **밝은 배경 위 작은 텍스트**로 쓸 때의 변형.
+     #d6431b는 흰 배경에서 4.49:1, ember-soft 배지 위에서 3.97:1로 AA에
+     못 미친다(폼 에러 메시지가 여기 걸린다). 반대로 검정 밴드 위에서는
+     4.68:1로 통과하므로, 하나의 값으로 양쪽을 만족시킬 수 없다 —
+     밝은 쪽을 맞추려 어둡히면 검정 밴드에서 깨진다. 그래서 `link`/
+     `link-on-dark`와 같은 방식으로 표면별 변형을 둔다.
+     `ember`는 검정 밴드와 대형 수치·도형용, `ember-deep`은 밝은 표면의
+     작은 텍스트용이다. */
+  --ember-deep: #c43b16;
+  --ember-soft: #fdeee9;
+  --on-ember: #ffffff;
+
+  /* DESIGN.md Motion: 본문·사진·장식의 전환 시간을 분리한다. */
+  --motion-rise: 20px;
+  --motion-travel: 20px;
+  --motion-duration-scene: 900ms;
+  --motion-photo-scale: 1.08;
+  --motion-duration: 560ms;
+  --motion-duration-fast: 200ms; /* hover 등 인터랙션 */
+  /* 지도 호가 서울에서 목적지까지 그려지는 시간. 리빌보다 길다 —
+     선이 이동을 표현하므로 눈이 경로를 따라갈 여유가 필요하다. */
+  --motion-duration-arc: 1400ms;
+  --motion-stagger: 80ms;
+  --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-muted-softer: var(--muted-softer);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-black-elevated: var(--black-elevated);
+  --color-link: var(--link);
+  --color-ember: var(--ember);
+  --color-ember-deep: var(--ember-deep);
+  --color-ember-soft: var(--ember-soft);
+  --color-on-ember: var(--on-ember);
+
+  --font-sans: var(--font-inter);
+
+  /*
+   * DESIGN.md typography.* — Uber 디스플레이 스케일(52/36/32/24/20px)은 Tailwind
+   * 기본과 어긋나므로 명명 토큰으로 선언한다. line-height/font-weight를 함께
+   * 묶어 두면 text-display-xxl 한 클래스로 전체 스타일이 적용되고, 컴포넌트에
+   * text-[52px] 같은 매직 넘버가 남지 않는다.
+   */
+  --text-display-xxl: 52px;
+  --text-display-xxl--line-height: 64px;
+  --text-display-xxl--font-weight: 700;
+  --text-display-xl: 36px;
+  --text-display-xl--line-height: 44px;
+  --text-display-xl--font-weight: 700;
+  --text-display-lg: 32px;
+  --text-display-lg--line-height: 40px;
+  --text-display-lg--font-weight: 700;
+  --text-display-md: 24px;
+  --text-display-md--line-height: 32px;
+  --text-display-md--font-weight: 700;
+  --text-display-sm: 20px;
+  --text-display-sm--line-height: 28px;
+  --text-display-sm--font-weight: 700;
+
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--font-weight: 500;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--font-weight: 400;
+  /* strong 변형은 CTA 라벨·네비·강조 문구용이다. 한 줄 라벨이라 본문보다
+     행간이 좁다(20px). 이 두 토큰이 `@theme`에 없어서 `text-body-md-strong`이
+     존재하지 않는 클래스였고, 사이트의 모든 버튼이 16px/400으로 렌더됐다 —
+     lint/typecheck/build가 전부 통과하는 부류라 `globals.test.ts`가 막는다. */
+  --text-body-md-strong: 16px;
+  --text-body-md-strong--line-height: 20px;
+  --text-body-md-strong--font-weight: 500;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-body-sm-strong: 14px;
+  --text-body-sm-strong--line-height: 16px;
+  --text-body-sm-strong--font-weight: 500;
+  /* eyebrow(섹션 상단 라벨) — 원본 시스템에서 uppercase가 허용되는 유일한 자리.
+     자간이 3곳 이상 반복돼 토큰으로 올렸다. */
+  --tracking-eyebrow: 0.12em;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 20px;
+  --text-caption--font-weight: 400;
+
+  /* DESIGN.md rounded.* — pill(999px)이 이 시스템의 시그니처 */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px; /* 카드 */
+  --radius-pill-tab: 36px; /* 탭 토글 전용 off-shape */
+  --radius-pill: 999px; /* 모든 인터랙티브 요소 */
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* 원본 시스템은 sentence-case 헤드라인이 원칙이다. all-caps 디스플레이 금지 —
+     eyebrow(섹션 상단 라벨)만 예외로 uppercase를 쓴다. */
+}
+
+/*
+ * reveal — 스크롤 진입 시 1회 재생되는 페이지별 전환. 상태는 `Reveal`
+ * 컴포넌트(IntersectionObserver)가 data-revealed로 토글한다.
+ *
+ * 초기 상태를 서버에서부터 숨김으로 두는 이유는 hydration 직후 깜빡임을
+ * 없애기 위해서다. 대신 JS가 없으면 영영 안 보이므로 아래 noscript 오버라이드가
+ * 반드시 함께 있어야 한다 (layout.tsx).
+ */
+@layer components {
+  .reveal {
+    opacity: 0;
+    transform: none;
+    transition:
+      opacity var(--motion-duration) var(--motion-ease),
+      transform var(--motion-duration) var(--motion-ease),
+      clip-path var(--motion-duration-scene) var(--motion-ease);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+
+  .reveal[data-motion="rise"] {
+    transform: translateY(var(--motion-rise));
+  }
+
+  .reveal[data-motion="left"] {
+    transform: translateX(calc(-1 * var(--motion-travel)));
+  }
+
+  .reveal[data-motion="right"] {
+    transform: translateX(var(--motion-travel));
+  }
+
+  .reveal[data-motion="shutter"] {
+    clip-path: inset(0 100% 0 0 round var(--radius-xl));
+  }
+
+  .reveal[data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+
+  .reveal[data-motion="shutter"][data-revealed="true"] {
+    clip-path: inset(0 0 0 0 round var(--radius-xl));
+  }
+
+  /*
+   * photo-zoom — 정밀 포인터로 사진을 가리킬 때 프레임 안에서 확대한다.
+   * 부모에 `group`과 `overflow-hidden`이 있어야 프레임 밖으로 넘치지 않는다.
+   */
+  .photo-zoom {
+    transition: transform var(--motion-duration) var(--motion-ease);
+  }
+
+  /*
+   * texture-fade-right — 검정 밴드 오른쪽에만 사진 텍스처를 남기고 텍스트가
+   * 놓이는 왼쪽 절반을 완전히 비우는 마스크.
+   *
+   * 불투명도를 낮춰 대비를 맞추는 방식은 쓰지 않는다 — 숯불 사진의 밝은
+   * 화소와 `ember` 토큰이 사실상 같은 색이라 어떤 불투명도에서도 ember
+   * 텍스트가 묻힌다(DESIGN.md "텍스처 밴드"의 실측표). 텍스트 영역은 아예
+   * 순수 검정으로 두는 것이 유일하게 안전한 방법이다.
+   */
+  .texture-fade-right {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 50%,
+      black 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 50%,
+      black 100%
+    );
+  }
+
+  /*
+   * map-arc — 확장 지도의 호가 서울에서 목적지로 그려지는 모션.
+   *
+   * `pathLength="1"`로 정규화하여 경로 길이에 상관없이 같은 시간에 그린다.
+   *
+   * 상태는 조상 `.reveal`이 소유한다 — 새 옵저버를 만들지 않는다.
+   */
+  .map-arc {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset var(--motion-duration-arc) var(--motion-ease);
+    transition-delay: var(--arc-delay, 0ms);
+  }
+
+  .reveal[data-revealed="true"] .map-arc {
+    stroke-dashoffset: 0;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .photo-zoom {
+      transform: scale(var(--motion-photo-scale));
+    }
+  }
+}
+
+/*
+ * DESIGN.md `nav-drawer` — 모바일 네비.
+ *
+ * `hidden` 속성으로 토글하면 전환이 아예 안 걸리고, 화면 밖으로 밀어두기만
+ * 하면 닫힌 뒤에도 스크린리더·Tab·테스트가 요소를 계속 본다. 그래서
+ * **`visibility`를 닫을 때만 지연**시킨다 — 열 때는 즉시 보이고, 닫을 때는
+ * 미끄러져 나간 뒤에 사라진다. 닫힌 상태는 `visibility: hidden`이라
+ * 보조기술과 포커스에서 진짜로 빠진다.
+ */
+.nav-scrim {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease),
+    /* 지속시간이 아니라 **지연**으로 숨긴다. 여기에 duration을 주면
+       visibility가 전환 대상이 되어, 열리는 첫 순간에는 아직 `hidden`이다.
+       그 상태에서 `.focus()`는 에러 없이 무시된다 — 실제로 이것 때문에
+       드로어를 열어도 포커스가 햄버거에 남았다. */
+    visibility 0s linear var(--motion-duration-fast);
+}
+
+.nav-scrim[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease),
+    visibility 0s linear 0s;
+}
+
+.nav-drawer {
+  visibility: hidden;
+  transform: translateX(100%);
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease),
+    visibility 0s linear var(--motion-duration-fast);
+}
+
+.nav-drawer[data-open="true"] {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease),
+    visibility 0s linear 0s;
+}
+
+/* CLAUDE.md §24 — 모션 민감 사용자에게는 전부 끈다. 콘텐츠는 그대로 보인다. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal[data-revealed="true"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .photo-zoom,
+  .group:hover .photo-zoom {
+    transform: none;
+    transition: none;
+  }
+
+  /* 지도 호는 그려지는 과정을 생략하고 완성된 상태로 둔다 */
+  .map-arc {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  /* 드로어는 미끄러지지 않고 그냥 나타난다. **숨김/보임 자체는 남긴다** —
+     여기서 `visibility`까지 꺼버리면 메뉴가 열리지 않는다. */
+  .nav-scrim,
+  .nav-drawer,
+  .nav-scrim[data-open="true"],
+  .nav-drawer[data-open="true"] {
+    transition: none;
+    transition-delay: 0s;
+  }
+
+  .nav-drawer {
+    transform: none;
+  }
+}
+
+/*
+ * DESIGN.md `rich-text` — 관리자(double-n-admin)가 저장한 body_html의 렌더
+ * 규칙. **이 목록은 admin 쪽 `sanitize.ts` 화이트리스트와 정확히 같은 태그
+ * 집합이어야 한다** — 여기 없는 태그는 애초에 저장될 수 없고, sanitize가
+ * 새 태그를 허용하면 이 파일도 같은 커밋에서 고친다.
+ */
+.rich-text p {
+  font-size: var(--text-body-md);
+  line-height: var(--text-body-md--line-height);
+  color: var(--body);
+  margin-bottom: 16px;
+}
+
+.rich-text p:last-child {
+  margin-bottom: 0;
+}
+
+.rich-text h2 {
+  font-size: var(--text-display-sm);
+  line-height: var(--text-display-sm--line-height);
+  font-weight: 700;
+  color: var(--foreground);
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+
+.rich-text h2:first-child {
+  margin-top: 0;
+}
+
+.rich-text h3 {
+  font-size: var(--text-body-lg);
+  line-height: var(--text-body-lg--line-height);
+  font-weight: 700;
+  color: var(--foreground);
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+.rich-text ul,
+.rich-text ol {
+  font-size: var(--text-body-md);
+  line-height: var(--text-body-md--line-height);
+  color: var(--body);
+  margin-left: 16px;
+  margin-bottom: 16px;
+}
+
+.rich-text ul {
+  list-style: disc;
+}
+
+.rich-text ol {
+  list-style: decimal;
+}
+
+.rich-text ul > li::marker,
+.rich-text ol > li::marker {
+  color: var(--muted-foreground);
+}
+
+.rich-text li + li {
+  margin-top: 8px;
+}
+
+.rich-text a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.rich-text strong {
+  font-weight: 700;
+}
+
+.rich-text em {
+  font-style: italic;
+}
+
+.rich-text img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin: 16px 0;
+}
+
+/* 제목은 단어별 마스크로 전개한다. 장문 본문에는 적용하지 않는다. */
+.motion-word {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+}
+
+.motion-word > span {
+  display: inline-block;
+}
+
+.reveal[data-revealed="true"] .motion-word > span {
+  animation: word-unfold var(--motion-duration-scene) var(--motion-ease) both;
+  animation-delay: calc(var(--word-index) * 45ms);
+}
+
+@keyframes word-unfold {
+  from {
+    transform: translateY(105%) rotate(3deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* 순서는 색이나 수치를 바꾸지 않고 선과 항목으로 표현한다. */
+.motion-sequence > :nth-child(2) {
+  --sequence-delay: 90ms;
+}
+.motion-sequence > :nth-child(3) {
+  --sequence-delay: 180ms;
+}
+.motion-sequence > :nth-child(4) {
+  --sequence-delay: 270ms;
+}
+.motion-sequence > :nth-child(5) {
+  --sequence-delay: 360ms;
+}
+.motion-sequence > :nth-child(6) {
+  --sequence-delay: 450ms;
+}
+
+.reveal[data-revealed="true"] .motion-sequence > * {
+  animation: panel-enter var(--motion-duration) var(--motion-ease) both;
+  animation-delay: var(--sequence-delay, 0ms);
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--motion-travel)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.motion-rail {
+  transform-origin: left;
+}
+.reveal[data-revealed="true"] .motion-rail {
+  animation: line-draw var(--motion-duration-arc) var(--motion-ease) both;
+}
+@keyframes line-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.reveal[data-revealed="true"] .motion-tally > li {
+  animation: tally-stamp var(--motion-duration) var(--motion-ease) both;
+}
+@keyframes tally-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.motion-steps > *,
+.motion-contact > *,
+.motion-panels > * {
+  position: relative;
+  padding-top: 24px;
+}
+.motion-steps > *::before,
+.motion-contact > *::before,
+.motion-panels > *::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--ember);
+  transform-origin: left;
+}
+.reveal[data-revealed="true"]
+  :is(.motion-steps, .motion-contact, .motion-panels)
+  > *::before {
+  animation: line-draw var(--motion-duration-scene) var(--motion-ease) both;
+  animation-delay: var(--sequence-delay, 0ms);
+}
+
+/* 간판은 깜빡임 없이 한 번 밝아진다. 반복 점멸은 사용하지 않는다. */
+.reveal[data-revealed="true"] .motion-sign {
+  animation: sign-light var(--motion-duration-arc) var(--motion-ease) both;
+}
+@keyframes sign-light {
+  from {
+    opacity: 0.25;
+    filter: brightness(0.4);
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+.motion-photo img {
+  transition: transform var(--motion-duration-scene) var(--motion-ease);
+}
+.motion-button {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease),
+    background-color var(--motion-duration-fast),
+    opacity var(--motion-duration-fast);
+}
+.motion-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.motion-contact a {
+  text-underline-offset: 4px;
+  transition: text-underline-offset var(--motion-duration-fast);
+}
+.motion-contact a:focus-visible {
+  text-underline-offset: 8px;
+}
+.motion-faq {
+  transition: background-color var(--motion-duration-fast);
+}
+.motion-faq[open] {
+  background-color: var(--muted-softer);
+}
+.motion-faq[open] .rich-text {
+  animation: panel-enter var(--motion-duration) var(--motion-ease);
+}
+.motion-faq summary {
+  min-height: 44px;
+}
+.motion-news {
+  position: relative;
+}
+.motion-news::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -16px;
+  width: 2px;
+  background: var(--ember);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+.motion-news:focus-within::before {
+  transform: scaleY(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-button:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+  .motion-photo:hover img {
+    transform: scale(var(--motion-photo-scale));
+  }
+  .motion-contact a:hover {
+    text-underline-offset: 8px;
+  }
+  .motion-news:hover::before {
+    transform: scaleY(1);
+  }
+}
+
+/* 대응 브라우저에서는 스크롤이 사진과 상단 진행선을 직접 구동한다. */
+@supports (animation-timeline: scroll()) {
+  .motion-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    z-index: 60;
+    pointer-events: none;
+    background: var(--ember);
+    transform-origin: left;
+    animation: line-draw linear both;
+    animation-timeline: scroll();
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .motion-photo img {
+      animation: photo-travel linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+@keyframes photo-travel {
+  from {
+    transform: scale(var(--motion-photo-scale)) translateY(-2%);
+  }
+  to {
+    transform: scale(var(--motion-photo-scale)) translateY(2%);
+  }
+}
+
+/* 새 효과도 설정 변경 즉시 완성 상태로 돌아간다. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-motion] {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+  .motion-progress {
+    display: none;
+  }
+  [class*="motion-"] *,
+  [class*="motion-"],
+  [class*="motion-"] *::before,
+  [class*="motion-"]::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .motion-button:hover:not(:disabled),
+  .motion-button:active:not(:disabled),
+  .motion-photo:hover img {
+    transform: none;
+  }
+}
+
+.motion-rail-vertical {
+  transform-origin: top;
+}
+.reveal[data-revealed="true"] .motion-rail-vertical {
+  animation: vertical-line-draw var(--motion-duration-scene) var(--motion-ease)
+    both;
+}
+@keyframes vertical-line-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* 미지원 브라우저는 네이티브 details 토글과 답변 페이드로 동작한다. */
+@supports (interpolate-size: allow-keywords) {
+  .motion-faq {
+    interpolate-size: allow-keywords;
+  }
+  .motion-faq::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--motion-duration) var(--motion-ease),
+      content-visibility var(--motion-duration) allow-discrete;
+  }
+  .motion-faq[open]::details-content {
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-faq::details-content {
+    transition: none;
+  }
+}
