@@ -1,0 +1,6 @@
+/** 관리자(double-n-admin)의 `faqs` 테이블 행 중 이 사이트가 쓰는 필드. */
+export type Faq = {
+  id: string;
+  question: string;
+  answerHtml: string;
+};
